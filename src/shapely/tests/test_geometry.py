@@ -750,6 +750,35 @@ def test_force_3d(geom, expected):
     assert_geometries_equal(actual, expected)
 
 
+@pytest.mark.skipif(shapely.geos_version < (3, 12, 0), reason="GEOS < 3.12")
+@pytest.mark.parametrize(
+    "wkt,expected_2d,expected_3d",
+    [
+        ("POINT M (1 2 3)", "POINT (1 2)", "POINT Z (1 2 4)"),
+        ("POINT ZM (1 2 3 5)", "POINT (1 2)", "POINT Z (1 2 3)"),
+        ("POINT M EMPTY", "POINT EMPTY", "POINT Z EMPTY"),
+        (
+            "LINESTRING ZM (0 0 1 5, 1 1 2 6)",
+            "LINESTRING (0 0, 1 1)",
+            "LINESTRING Z (0 0 1, 1 1 2)",
+        ),
+        (
+            "POLYGON M ((0 0 1, 1 0 2, 1 1 3, 0 0 1))",
+            "POLYGON ((0 0, 1 0, 1 1, 0 0))",
+            "POLYGON Z ((0 0 4, 1 0 4, 1 1 4, 0 0 4))",
+        ),
+        ("MULTIPOINT M ((1 2 3))", "MULTIPOINT ((1 2))", "MULTIPOINT Z ((1 2 4))"),
+    ],
+)
+def test_force_dims_drops_m(wkt, expected_2d, expected_3d):
+    geom = shapely.from_wkt(wkt)
+    for actual, expected in (
+        (shapely.force_2d(geom), expected_2d),
+        (shapely.force_3d(geom, z=4), expected_3d),
+    ):
+        assert shapely.to_wkt(actual, output_dimension=4) == expected
+
+
 # tests for get_segments()
 
 p1 = [0, 0]

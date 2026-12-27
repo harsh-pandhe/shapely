@@ -17,6 +17,7 @@ Bug fixes:
 
 - Fix treatment of None input geometries in ``coverage_clean``,
   ``coverage_simplify`` and ``coverage_invalid_edges`` (#2581).
+- ``force_3d`` now removes M coordinates, keeping or adding Z (#2596).
 
 
 2.2.0 (2026-10-07)

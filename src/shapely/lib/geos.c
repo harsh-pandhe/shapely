@@ -768,13 +768,26 @@ GEOSGeometry* force_dims_simple(GEOSContextHandle_t ctx, const GEOSGeometry* geo
                                 unsigned int dims, double z) {
   unsigned int actual_dims, n, i, j;
   double coord;
+  char has_m = 0, keep_z = 0;
   const GEOSCoordSequence* seq = GEOSGeom_getCoordSeq_r(ctx, geom);
 
   /* Investigate the coordinate sequence, return when already of correct dimensionality */
   if (GEOSCoordSeq_getDimensions_r(ctx, seq, &actual_dims) == 0) {
     return NULL;
   }
-  if (actual_dims == dims) {
+#if GEOS_SINCE_3_12_0
+  has_m = GEOSHasM_r(ctx, geom);
+  if (has_m == 2) {
+    return NULL;
+  }
+#endif  // GEOS_SINCE_3_12_0
+  if (has_m) {
+    /* M is always dropped; an existing Z is kept when forcing to 3D */
+    keep_z = GEOSHasZ_r(ctx, geom);
+    if (keep_z == 2) {
+      return NULL;
+    }
+  } else if (actual_dims == dims) {
     return GEOSGeom_clone_r(ctx, geom);
   }
   if (GEOSCoordSeq_getSize_r(ctx, seq, &n) == 0) {
@@ -799,7 +812,12 @@ GEOSGeometry* force_dims_simple(GEOSContextHandle_t ctx, const GEOSGeometry* geo
       }
     }
     if (dims == 3) {
-      if (!GEOSCoordSeq_setZ_r(ctx, seq_new, i, z)) {
+      coord = z;
+      if (keep_z && !GEOSCoordSeq_getZ_r(ctx, seq, i, &coord)) {
+        GEOSCoordSeq_destroy_r(ctx, seq_new);
+        return NULL;
+      }
+      if (!GEOSCoordSeq_setZ_r(ctx, seq_new, i, coord)) {
         GEOSCoordSeq_destroy_r(ctx, seq_new);
         return NULL;
       }
